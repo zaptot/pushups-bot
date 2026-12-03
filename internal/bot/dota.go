@@ -135,6 +135,20 @@ func processNewMatches(guildID int64) (results []dotaResult, failed []int64, err
 	}
 	type key struct{ guild, match int64 }
 	byMatch := map[key][]dotaPlay{}
+	humanCount := map[int64]int{}
+	humans := func(matchID int64) (int, error) {
+		if n, ok := humanCount[matchID]; ok {
+			return n, nil
+		}
+		var d struct {
+			HumanPlayers int `json:"human_players"`
+		}
+		if err := opendota("GET", fmt.Sprintf("/matches/%d", matchID), nil, &d); err != nil {
+			return 0, err
+		}
+		humanCount[matchID] = d.HumanPlayers
+		return d.HumanPlayers, nil
+	}
 	for _, link := range links {
 		// просим OpenDota подтянуть свежие матчи (появятся к следующей проверке)
 		_ = opendota("POST", fmt.Sprintf("/players/%d/refresh", link.AccountID), nil, nil)
@@ -148,7 +162,16 @@ func processNewMatches(guildID int64) (results []dotaResult, failed []int64, err
 			continue
 		}
 		for _, m := range matches {
-			if m.StartTime >= link.LinkedAt.Unix() && m.Duration >= minMatchSeconds {
+			if m.StartTime < link.LinkedAt.Unix() || m.Duration < minMatchSeconds {
+				continue
+			}
+			n, err := humans(m.MatchID)
+			if err != nil {
+				log.Printf("Не удалось получить матч %d: %v", m.MatchID, err)
+				failed = append(failed, link.UserID)
+				break
+			}
+			if n == humanMatchSize {
 				k := key{link.GuildID, m.MatchID}
 				byMatch[k] = append(byMatch[k], dotaPlay{link, m})
 			}
