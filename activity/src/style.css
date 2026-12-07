@@ -407,24 +407,35 @@ button:disabled {
 }
 
 .reel-cell {
+  box-sizing: border-box;
   height: var(--cell);
+  min-height: var(--cell);
+  max-height: var(--cell);
+  flex: 0 0 var(--cell);
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   color: #1c1305;
-  font-size: 34px;
+  font-size: 32px;
   font-weight: 800;
   line-height: 1;
 }
 
+.reel-cell.blank {
+  color: #c4b8a4;
+  font-size: 22px;
+  font-weight: 500;
+}
+
 .reel-cell.bar {
-  font-size: 16px;
-  letter-spacing: 0.06em;
+  font-size: 18px;
+  letter-spacing: 0.08em;
 }
 
 .reel-cell.seven {
   color: #b91c1c;
-  font-size: 42px;
+  font-size: 40px;
 }
 
 .slots-line {
@@ -440,9 +451,26 @@ button:disabled {
 }
 
 .slot-pays {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slot-pay-row {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 16px;
+  grid-template-columns: 4.5em 1fr auto;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.slot-icons {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+
+.slot-name {
+  color: var(--muted);
 }
 
 .slot-pay {
