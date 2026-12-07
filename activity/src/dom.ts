@@ -24,17 +24,17 @@ export interface StakeField {
   read: () => number | null;
 }
 
-export function stakeField(initial = 20): StakeField {
+export function stakeField(initial = 20, min = stakeMin): StakeField {
   const input = el('input', 'stake');
   input.type = 'number';
-  input.min = String(stakeMin);
+  input.min = String(min);
   input.max = String(stakeMax);
   input.value = String(initial);
   const label = el('label', 'stake-row', 'Ставка, поинтов');
   label.append(input);
   const read = (): number | null => {
     const n = Number(input.value);
-    return Number.isInteger(n) && n >= stakeMin && n <= stakeMax ? n : null;
+    return Number.isInteger(n) && n >= min && n <= stakeMax ? n : null;
   };
   const row = el('div', 'stake-field');
   row.append(label, jackpotLine(input, read));

@@ -12,6 +12,7 @@ export interface Session {
   citizen: boolean;
   token?: string;
   user: { id: string; name: string };
+  slotsMin?: number;
 }
 
 /** Что ставка сделала с джекпотом: пул после неё, сколько добавила, сколько сорвал игрок. */
@@ -75,6 +76,8 @@ export interface RouletteResult extends Settled {
 
 export interface SlotsResult extends Settled {
   reels: [string, string, string][];
+  line?: string;
+  hits?: number[];
 }
 
 export type PlinkoRisk = 'low' | 'medium' | 'high';

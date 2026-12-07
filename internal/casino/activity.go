@@ -31,6 +31,7 @@ type player struct {
 	UserID, GuildID int64
 	Name            string
 	Expires         time.Time
+	slotsMin        int
 }
 
 var (
@@ -339,7 +340,11 @@ func handleSession(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"citizen": false, "user": user})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"citizen": true, "token": newPlayer(p), "user": user})
+	out := map[string]any{"citizen": true, "token": newPlayer(p), "user": user}
+	if p.slotsMin > 0 {
+		out["slotsMin"] = p.slotsMin
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func discordPlayer(code, guild string) (player, int, error) {
@@ -385,7 +390,15 @@ func discordPlayer(code, guild string) (player, int, error) {
 	if err != nil {
 		return player{}, http.StatusForbidden, errors.New("Ты не участник этого сервера")
 	}
-	return player{UserID: shared.ParseID(user.ID), GuildID: guildID, Name: shared.OrEmpty(shared.DisplayName(m, m.User), user.ID)}, 0, nil
+	p := player{UserID: shared.ParseID(user.ID), GuildID: guildID, Name: shared.OrEmpty(shared.DisplayName(m, m.User), user.ID)}
+	names := []string{p.Name, m.Nick}
+	if m.User != nil {
+		names = append(names, m.User.Username)
+	}
+	if slotsTester(names...) {
+		p.slotsMin = 1
+	}
+	return p, 0, nil
 }
 
 func badBetID(w http.ResponseWriter, id string) bool {

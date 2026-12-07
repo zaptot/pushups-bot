@@ -422,12 +422,6 @@ button:disabled {
   line-height: 1;
 }
 
-.reel-cell.blank {
-  color: #c4b8a4;
-  font-size: 22px;
-  font-weight: 500;
-}
-
 .reel-cell.bar {
   font-size: 18px;
   letter-spacing: 0.08em;
@@ -448,6 +442,101 @@ button:disabled {
   border-bottom: 2px solid var(--gold);
   box-shadow: 0 0 16px rgb(251 191 36 / 35%);
   pointer-events: none;
+}
+
+.slots-why {
+  min-height: 1.4em;
+  margin: 10px 0 0;
+  text-align: center;
+  color: var(--gold-hi);
+  font-weight: 800;
+}
+
+.reel-cell.hit {
+  position: relative;
+  z-index: 1;
+}
+
+.slots-machine.win .reel-cell.hit {
+  animation: slot-pop 0.55s ease forwards;
+}
+
+.slots-machine.big .reel-cell.hit {
+  animation: slot-pop 0.7s ease forwards;
+  filter: drop-shadow(0 0 8px #fbbf24);
+}
+
+.slots-machine.mega .slots-reels {
+  animation: slot-shake 0.55s linear;
+}
+
+.slots-machine.mega .reel-cell.hit {
+  animation: slot-pop 0.8s ease forwards;
+  filter: drop-shadow(0 0 14px #fde68a);
+}
+
+.reel-cell.near {
+  z-index: 1;
+  filter: drop-shadow(0 0 8px #f59e0b);
+}
+
+.reel-cell.near.above {
+  animation: slot-nudge-down 0.9s ease;
+}
+
+.reel-cell.near.below {
+  animation: slot-nudge-up 0.9s ease;
+}
+
+@keyframes slot-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes slot-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+@keyframes slot-nudge-down {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(14px);
+  }
+}
+
+@keyframes slot-nudge-up {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-14px);
+  }
 }
 
 .slot-pays {
@@ -679,7 +768,13 @@ button:disabled {
 
   .card,
   .card-icon,
-  button {
+  button,
+  .slots-machine.win .reel-cell.hit,
+  .slots-machine.big .reel-cell.hit,
+  .slots-machine.mega .reel-cell.hit,
+  .slots-machine.mega .slots-reels,
+  .reel-cell.near.above,
+  .reel-cell.near.below {
     animation: none;
     transition: none;
   }
