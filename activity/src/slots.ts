@@ -9,19 +9,19 @@ const face: Record<string, string> = {
   bell: '🔔',
   plum: '🍇',
   cherry: '🍒',
-  blank: '',
+  blank: '—',
 };
 
 const filler = ['blank', 'blank', 'blank', 'cherry', 'cherry', 'plum', 'plum', 'bell', 'bar'];
 
-const pays: [string, string][] = [
-  ['🍒 на первом', 'x2'],
-  ['🍒🍒 слева', 'x6'],
-  ['🍒🍒🍒', 'x15'],
-  ['🍇🍇🍇', 'x25'],
-  ['🔔🔔🔔', 'x50'],
-  ['BAR BAR BAR', 'x150'],
-  ['7 7 7', 'x100'],
+const pays: [string, string, string][] = [
+  ['🍒', 'первый барабан', 'x2'],
+  ['🍒🍒', 'два слева', 'x6'],
+  ['🍒🍒🍒', 'вишни', 'x15'],
+  ['🍇🍇🍇', 'сливы', 'x25'],
+  ['🔔🔔🔔', 'колокола', 'x50'],
+  ['BAR', 'три', 'x150'],
+  ['7', 'три', 'x100'],
 ];
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -53,8 +53,10 @@ export function mountSlots(root: HTMLElement): Cleanup {
   reels.append(el('div', 'slots-line'));
 
   const table = el('div', 'slot-pays');
-  for (const [label, mult] of pays) {
-    table.append(el('span', '', label), el('span', 'slot-pay', mult));
+  for (const [icons, name, mult] of pays) {
+    const row = el('div', 'slot-pay-row');
+    row.append(el('span', 'slot-icons', icons), el('span', 'slot-name', name), el('span', 'slot-pay', mult));
+    table.append(row);
   }
 
   const stake = stakeField();
@@ -66,9 +68,10 @@ export function mountSlots(root: HTMLElement): Cleanup {
     strip.replaceChildren(...symbols.map(cell));
     strip.style.transition = 'none';
     strip.style.transform = 'translateY(0)';
-    const cellH = strip.firstElementChild instanceof HTMLElement ? strip.firstElementChild.offsetHeight : 0;
-    const y = (symbols.length - 3) * cellH;
-    if (reduced || cellH === 0) {
+    const cellH = Number.parseFloat(getComputedStyle(reels).getPropertyValue('--cell'));
+    const step = Number.isFinite(cellH) && cellH > 0 ? cellH : 72;
+    const y = (symbols.length - 3) * step;
+    if (reduced || !(cellH > 0)) {
       strip.style.transform = `translateY(-${y}px)`;
       return Promise.resolve();
     }
