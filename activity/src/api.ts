@@ -73,6 +73,10 @@ export interface RouletteResult extends Settled {
   number: number;
 }
 
+export interface SlotsResult extends Settled {
+  reels: [string, string, string][];
+}
+
 export type PlinkoRisk = 'low' | 'medium' | 'high';
 
 export type PlinkoTables = Record<string, Record<PlinkoRisk, number[]>>;

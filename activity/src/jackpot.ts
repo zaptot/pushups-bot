@@ -15,6 +15,7 @@ const gameNames: Record<string, string> = {
   plinko: 'в Plinko',
   blackjack: 'в блэкджеке',
   rocket: 'в рокетке',
+  slots: 'в слотах',
 };
 
 let state: JackpotState | null = null;

@@ -12,6 +12,7 @@ const games: Record<string, { icon: string; title: string }> = {
   plinko: { icon: '🔻', title: 'Plinko' },
   blackjack: { icon: '🃏', title: 'Блэкджек' },
   rocket: { icon: '🚀', title: 'Рокетка' },
+  slots: { icon: '🎰', title: 'Слоты' },
 };
 
 function ago(at: string): string {
