@@ -1,7 +1,7 @@
 import { applyJackpot } from './jackpot';
 import { points, refreshBalance, spend } from './wallet';
 import { request, type SlotsResult } from './api';
-import { el, errorText, stakeError, stakeField, type Cleanup } from './dom';
+import { el, errorText, stakeError, stakeField, stakeMax, stakeMin, type Cleanup } from './dom';
 
 const face: Record<string, string> = {
   seven: '7',
@@ -9,10 +9,10 @@ const face: Record<string, string> = {
   bell: '🔔',
   plum: '🍇',
   cherry: '🍒',
-  blank: '—',
+  lemon: '🍋',
 };
 
-const filler = ['blank', 'blank', 'blank', 'cherry', 'cherry', 'plum', 'plum', 'bell', 'bar'];
+const filler = ['lemon', 'lemon', 'lemon', 'cherry', 'cherry', 'plum', 'plum', 'bell', 'bar'];
 
 const pays: [string, string, string][] = [
   ['🍒', 'первый барабан', 'x2'],
@@ -22,22 +22,40 @@ const pays: [string, string, string][] = [
   ['🔔🔔🔔', 'колокола', 'x50'],
   ['BAR', 'три', 'x150'],
   ['7', 'три', 'x100'],
+  ['🍋', 'не платит', ''],
 ];
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const cell = (symbol: string): HTMLDivElement => el('div', `reel-cell ${symbol}`, face[symbol] ?? '');
 
-const pick = (): string => filler[Math.floor(Math.random() * filler.length)] ?? 'blank';
+const pick = (): string => filler[Math.floor(Math.random() * filler.length)] ?? 'lemon';
 
-export function mountSlots(root: HTMLElement): Cleanup {
+const nearSymbol = new Set(['seven', 'bar', 'bell', 'cherry']);
+
+const winTier = (mult: number, payout: number): '' | 'win' | 'big' | 'mega' => {
+  if (mult <= 0 || payout <= 0) {
+    return '';
+  }
+  let tier: 'win' | 'big' | 'mega' = mult >= 50 ? 'mega' : mult >= 15 ? 'big' : 'win';
+  if (payout >= 2000) {
+    tier = 'mega';
+  } else if (payout >= 400 && tier === 'win') {
+    tier = 'big';
+  }
+  return tier;
+};
+
+const windowCells = (strip: HTMLElement): HTMLElement[] => [...strip.children].slice(-3) as HTMLElement[];
+
+export function mountSlots(root: HTMLElement, minStake = stakeMin): Cleanup {
   let disposed = false;
   const stops = new Set<() => void>();
 
   const idle = [
-    ['blank', 'cherry', 'blank'],
-    ['blank', 'bar', 'blank'],
-    ['blank', 'seven', 'blank'],
+    ['lemon', 'cherry', 'lemon'],
+    ['lemon', 'bar', 'lemon'],
+    ['lemon', 'seven', 'lemon'],
   ];
   const strips = idle.map((symbols) => {
     const strip = el('div', 'reel-strip');
@@ -51,6 +69,9 @@ export function mountSlots(root: HTMLElement): Cleanup {
     reels.append(reel);
   }
   reels.append(el('div', 'slots-line'));
+  const why = el('p', 'slots-why');
+  const machine = el('div', 'slots-machine');
+  machine.append(reels, why);
 
   const table = el('div', 'slot-pays');
   for (const [icons, name, mult] of pays) {
@@ -59,9 +80,41 @@ export function mountSlots(root: HTMLElement): Cleanup {
     table.append(row);
   }
 
-  const stake = stakeField();
+  const stake = stakeField(minStake < stakeMin ? minStake : 20, minStake);
+  const stakeHint = minStake < stakeMin ? `Ставка — от ${minStake} до ${stakeMax} поинтов` : stakeError;
   const spin = el('button', 'primary', 'Крутить');
   const status = el('p', 'status', 'Линия по центру');
+
+  const showResult = (res: SlotsResult): void => {
+    machine.classList.remove('win', 'big', 'mega');
+    const tier = winTier(res.multiplier, res.payout);
+    if (tier && res.line) {
+      machine.classList.add(tier);
+      why.textContent = `${res.line} · x${res.multiplier}`;
+      const hits = new Set(res.hits ?? []);
+      strips.forEach((strip, i) => {
+        const [, mid] = windowCells(strip);
+        mid?.classList.toggle('hit', hits.has(i));
+      });
+      return;
+    }
+    why.textContent = '';
+    strips.forEach((strip, reel) => {
+      const [above, mid, below] = windowCells(strip);
+      const mark = (cell: HTMLElement | undefined, place: 'above' | 'below'): void => {
+        if (!cell || !mid) {
+          return;
+        }
+        const symbol = [...nearSymbol].find((name) => cell.classList.contains(name));
+        const close = symbol === 'seven' || symbol === 'bar' || symbol === 'bell' || (symbol === 'cherry' && reel === 0);
+        const show = close && !mid.classList.contains(symbol ?? '');
+        cell.classList.toggle('near', show);
+        cell.classList.toggle(place, show);
+      };
+      mark(above, 'above');
+      mark(below, 'below');
+    });
+  };
 
   const land = (strip: HTMLElement, final: string[], ms: number): Promise<void> => {
     const symbols = Array.from({ length: 16 }, pick).concat(final);
@@ -111,11 +164,13 @@ export function mountSlots(root: HTMLElement): Cleanup {
   const play = async (): Promise<void> => {
     const amount = stake.read();
     if (amount === null) {
-      status.textContent = stakeError;
+      status.textContent = stakeHint;
       return;
     }
     spin.disabled = true;
     status.textContent = 'Крутятся…';
+    machine.classList.remove('win', 'big', 'mega');
+    why.textContent = '';
     try {
       const res = await request<SlotsResult>('POST', '/slots', { id: crypto.randomUUID(), stake: amount });
       console.log({ slots: res });
@@ -125,7 +180,8 @@ export function mountSlots(root: HTMLElement): Cleanup {
       }
       applyJackpot(res.jackpot);
       if (!disposed) {
-        status.textContent = res.payout > 0 ? `x${res.multiplier} · ${points(res.payout)}` : 'Мимо';
+        showResult(res);
+        status.textContent = res.payout > 0 ? `${points(res.payout)}` : 'Мимо';
       }
       void refreshBalance();
     } catch (e) {
@@ -146,7 +202,7 @@ export function mountSlots(root: HTMLElement): Cleanup {
   const controls = el('div', 'controls');
   controls.append(stake.row, table, spin, status);
   const layout = el('section', 'game slots');
-  layout.append(reels, controls);
+  layout.append(machine, controls);
   root.append(layout);
 
   return () => {

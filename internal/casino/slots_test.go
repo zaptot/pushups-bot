@@ -67,9 +67,21 @@ func TestSlotsOdds(t *testing.T) {
 	}
 	sevens := slotWindow([3]int{0, 0, 0})
 	for i := range sevens.Reels {
-		if sevens.Reels[i] != [3]string{"blank", "seven", "blank"} {
+		if sevens.Reels[i] != [3]string{"lemon", "seven", "lemon"} {
 			t.Errorf("барабан %d вокруг семёрки: %v", i, sevens.Reels[i])
 		}
+	}
+	if sevens.Line != "Три семёрки" || len(sevens.Hits) != 3 {
+		t.Errorf("три семёрки: %q %v", sevens.Line, sevens.Hits)
+	}
+	miss := slotWindow([3]int{1, 1, 1})
+	for i := range miss.Reels {
+		if miss.Reels[i][0] != "seven" || miss.Reels[i][1] != "lemon" || miss.Multiplier != 0 {
+			t.Errorf("почти семёрка %d: %v x%.0f", i, miss.Reels[i], miss.Multiplier)
+		}
+	}
+	if !slotsTester("Kawasaki") || slotsTester("не кавасаки") {
+		t.Fatal("ник тестера")
 	}
 }
 

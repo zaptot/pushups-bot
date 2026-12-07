@@ -1,7 +1,7 @@
 import './style.css';
 import { DiscordSDK } from '@discord/embedded-app-sdk';
 import { inDiscord, onNotEnough, request, setToken, type AppConfig, type Session } from './api';
-import { el, type Cleanup, type Screen } from './dom';
+import { el, stakeMin, type Cleanup, type Screen } from './dom';
 import { mountBlackjack } from './blackjack';
 import { mountPlinko } from './plinko';
 import { mountRocket } from './rocket';
@@ -62,7 +62,7 @@ async function login(): Promise<Session> {
   return request<Session>('POST', '/session');
 }
 
-function render(root: HTMLElement, user: Session['user']): void {
+function render(root: HTMLElement, user: Session['user'], slotsMin = stakeMin): void {
   let cleanup: Cleanup | null = null;
   const header = el('header', 'top');
   const back = el('button', 'back hidden', '← Меню');
@@ -100,7 +100,7 @@ function render(root: HTMLElement, user: Session['user']): void {
         current = game.id;
         header.classList.add('in-game');
         body.replaceChildren();
-        cleanup = game.mount(body);
+        cleanup = game.id === 'slots' ? mountSlots(body, slotsMin) : game.mount(body);
       });
       menu.append(card);
     }
@@ -138,7 +138,7 @@ async function start(root: HTMLElement): Promise<void> {
       showTooPoor();
       void refreshBalance();
     });
-    render(root, session.user);
+    render(root, session.user, session.slotsMin);
   } catch (e) {
     console.log({ loginError: e instanceof Error ? e.message : e });
     const box = el('div', 'loading');
