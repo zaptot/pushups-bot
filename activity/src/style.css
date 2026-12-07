@@ -272,6 +272,10 @@ button:disabled {
   animation-delay: 0.2s;
 }
 
+.card:nth-child(6) {
+  animation-delay: 0.25s;
+}
+
 .card.roulette {
   --tint: 220 38 38;
 }
@@ -286,6 +290,10 @@ button:disabled {
 
 .card.rocket {
   --tint: 59 130 246;
+}
+
+.card.slots {
+  --tint: 220 38 38;
 }
 
 .card.shop {
@@ -367,6 +375,80 @@ button:disabled {
 .board {
   height: auto;
   max-width: 100%;
+}
+
+.slots-reels {
+  --cell: 72px;
+  --pad: 14px;
+  position: relative;
+  display: flex;
+  gap: 8px;
+  padding: var(--pad);
+  border-radius: 18px;
+  border: 1px solid rgb(251 191 36 / 45%);
+  background:
+    radial-gradient(circle at 50% 0%, rgb(220 38 38 / 35%), transparent 70%),
+    linear-gradient(180deg, #2a1220, #120910);
+  box-shadow: inset 0 0 0 4px #3a2414, 0 10px 28px rgb(0 0 0 / 45%);
+}
+
+.reel {
+  width: 84px;
+  height: calc(var(--cell) * 3);
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f6f1e4;
+  box-shadow: inset 0 0 16px rgb(0 0 0 / 35%);
+}
+
+.reel-strip {
+  display: flex;
+  flex-direction: column;
+}
+
+.reel-cell {
+  height: var(--cell);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1c1305;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.reel-cell.bar {
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+
+.reel-cell.seven {
+  color: #b91c1c;
+  font-size: 42px;
+}
+
+.slots-line {
+  position: absolute;
+  left: calc(var(--pad) - 4px);
+  right: calc(var(--pad) - 4px);
+  top: calc(var(--pad) + var(--cell));
+  height: var(--cell);
+  border-top: 2px solid var(--gold);
+  border-bottom: 2px solid var(--gold);
+  box-shadow: 0 0 16px rgb(251 191 36 / 35%);
+  pointer-events: none;
+}
+
+.slot-pays {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+}
+
+.slot-pay {
+  color: var(--gold-hi);
+  font-weight: 700;
+  text-align: right;
 }
 
 .wheel {

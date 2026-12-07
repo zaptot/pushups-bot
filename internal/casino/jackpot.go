@@ -157,6 +157,7 @@ var jackpotGames = map[string]string{
 	"plinko":    "в Plinko",
 	"blackjack": "в блэкджеке",
 	"rocket":    "в рокетке",
+	"slots":     "в слотах",
 }
 
 func jackpotText(userID int64, game string, won int) string {

@@ -6,6 +6,7 @@ import { mountBlackjack } from './blackjack';
 import { mountPlinko } from './plinko';
 import { mountRocket } from './rocket';
 import { mountRoulette } from './roulette';
+import { mountSlots } from './slots';
 import { showTooPoor } from './poor';
 import { mountShop } from './shop';
 import { casinoFeed } from './feed';
@@ -26,6 +27,7 @@ const games: Game[] = [
   { id: 'plinko', title: 'Plinko', blurb: 'Шарик сам решит, сколько дать', icon: '🔻', mount: mountPlinko },
   { id: 'blackjack', title: 'Блэкджек', blurb: 'Набери 21 и обыграй дилера', icon: '🃏', mount: mountBlackjack },
   { id: 'rocket', title: 'Рокетка', blurb: 'Забери до взрыва — до x100', icon: '🚀', mount: mountRocket },
+  { id: 'slots', title: 'Слоты', blurb: 'Вишни, BAR и семёрки', icon: '🎰', mount: mountSlots },
   { id: 'shop', title: 'Магазин', blurb: 'Потрать поинты на призы', icon: '🛒', mount: mountShop },
 ];
 

@@ -98,6 +98,7 @@ func activityMux() *http.ServeMux {
 	mux.HandleFunc("GET /api/feed", auth(handleFeed))
 	mux.HandleFunc("POST /api/shop/buy", auth(handleBuy))
 	mux.HandleFunc("POST /api/roulette", auth(handleRoulette))
+	mux.HandleFunc("POST /api/slots", auth(handleSlots))
 	mux.HandleFunc("GET /api/plinko/tables", auth(handlePlinkoTables))
 	mux.HandleFunc("POST /api/plinko", auth(handlePlinko))
 	mux.HandleFunc("GET /api/blackjack", auth(handleBlackjackState))
