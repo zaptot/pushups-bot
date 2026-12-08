@@ -47,7 +47,7 @@ var (
 	errBadID    = errors.New("Неверный id ставки")
 
 	httpClient = shared.NewHTTPClient()
-	wanted     = map[string]bool{"epl": true, "ucl": true, "cs2": true, "nba": true, "lol": true}
+	wanted     = map[string]bool{"epl": true, "ucl": true, "cs2": true, "dota2": true, "nba": true, "lol": true}
 )
 
 type Outcome struct {
