@@ -92,6 +92,9 @@ function render(root: HTMLElement, user: Session['user'], slotsMin = stakeMin): 
     header.classList.remove('in-game');
     const menu = el('div', 'menu');
     for (const game of games) {
+      if (game.id === 'sports' && slotsMin >= stakeMin) {
+        continue;
+      }
       const card = el('button', `card ${game.id}`);
       const text = el('span', 'card-text');
       text.append(el('span', 'card-title', game.title), el('span', 'card-blurb', game.blurb));
@@ -102,7 +105,7 @@ function render(root: HTMLElement, user: Session['user'], slotsMin = stakeMin): 
         current = game.id;
         header.classList.add('in-game');
         body.replaceChildren();
-        cleanup = game.id === 'slots' ? mountSlots(body, slotsMin) : game.mount(body);
+        cleanup = game.id === 'slots' ? mountSlots(body, slotsMin) : game.id === 'sports' ? mountSports(body, slotsMin) : game.mount(body);
       });
       menu.append(card);
     }

@@ -1,10 +1,24 @@
 package sports
 
 import (
+	"errors"
 	"math"
 	"testing"
 	"time"
 )
+
+func TestStakeAllowed(t *testing.T) {
+	if err := stakeAllowed(1, 1); err != nil {
+		t.Fatal(err)
+	}
+	err := stakeAllowed(1, 10)
+	if !errors.Is(err, ErrStake) || err.Error() != "Ставка — от 10 до 1000 поинтов" {
+		t.Fatalf("%v", err)
+	}
+	if stakeAllowed(1001, 1) == nil || stakeAllowed(0, 1) == nil {
+		t.Fatal("потолок")
+	}
+}
 
 func TestHaircut(t *testing.T) {
 	cents, ok := haircut(0.5)

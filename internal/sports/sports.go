@@ -35,7 +35,7 @@ const (
 )
 
 var (
-	ErrStake = errors.New("Ставка — от 10 до 1000 поинтов")
+	ErrStake = errors.New("неверная ставка")
 	ErrGone  = errors.New("Матч уже недоступен")
 	ErrOnce  = errors.New("Ты уже поставил на этот матч")
 	ErrOwner = errors.New("Эта ставка уже занята")
@@ -165,12 +165,32 @@ func Mine(guildID, userID int64) ([]Bet, error) {
 	return out, rows.Err()
 }
 
-func Place(guildID, userID int64, id, eventID, conditionID, outcome string, stake int) (Bet, int, error) {
+type stakeError int
+
+func (min stakeError) Error() string {
+	return fmt.Sprintf("Ставка — от %d до %d поинтов", int(min), stakeMax)
+}
+
+func (stakeError) Is(target error) bool {
+	return target == ErrStake
+}
+
+func stakeAllowed(stake, min int) error {
+	if min < 1 || min > stakeMax {
+		min = stakeMin
+	}
+	if stake < min || stake > stakeMax {
+		return stakeError(min)
+	}
+	return nil
+}
+
+func Place(guildID, userID int64, id, eventID, conditionID, outcome string, stake, minStake int) (Bet, int, error) {
 	if id == "" || len(id) > 64 {
 		return Bet{}, 0, errBadID
 	}
-	if stake < stakeMin || stake > stakeMax {
-		return Bet{}, 0, ErrStake
+	if err := stakeAllowed(stake, minStake); err != nil {
+		return Bet{}, 0, err
 	}
 	events, err := List()
 	if err != nil {

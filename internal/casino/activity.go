@@ -440,6 +440,10 @@ func respondBet(w http.ResponseWriter, raw json.RawMessage, err error, p player)
 }
 
 func handleSports(w http.ResponseWriter, _ *http.Request, p player) {
+	if p.slotsMin == 0 {
+		writeError(w, http.StatusForbidden, "Этот раздел закрыт")
+		return
+	}
 	events, err := sports.List()
 	if err != nil {
 		log.Printf("Казино: линия ставок: %v", err)
@@ -456,6 +460,10 @@ func handleSports(w http.ResponseWriter, _ *http.Request, p player) {
 }
 
 func handleSportBet(w http.ResponseWriter, r *http.Request, p player) {
+	if p.slotsMin == 0 {
+		writeError(w, http.StatusForbidden, "Этот раздел закрыт")
+		return
+	}
 	var req struct {
 		ID, EventID, ConditionID, Outcome string
 		Stake                             int
@@ -466,7 +474,7 @@ func handleSportBet(w http.ResponseWriter, r *http.Request, p player) {
 	if badBetID(w, req.ID) || tooFast(w, p) {
 		return
 	}
-	bet, bal, err := sports.Place(p.GuildID, p.UserID, req.ID, req.EventID, req.ConditionID, req.Outcome, req.Stake)
+	bet, bal, err := sports.Place(p.GuildID, p.UserID, req.ID, req.EventID, req.ConditionID, req.Outcome, req.Stake, slotStakeMin(p))
 	if err == nil {
 		writeJSON(w, http.StatusOK, map[string]any{"balance": bal, "bet": bet})
 		return

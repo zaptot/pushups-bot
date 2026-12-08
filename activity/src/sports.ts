@@ -1,5 +1,5 @@
 import { request, type SportBet, type SportEvent, type SportOutcome, type SportsBoard } from './api';
-import { el, errorText, stakeError, stakeMax, stakeMin, type Cleanup } from './dom';
+import { el, errorText, stakeMax, stakeMin, type Cleanup } from './dom';
 import { points, setBalance } from './wallet';
 
 const statusText: Record<SportBet['status'], string> = {
@@ -17,13 +17,13 @@ const when = (iso: string): string => {
   return t.toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 
-export function mountSports(root: HTMLElement): Cleanup {
+export function mountSports(root: HTMLElement, minStake = stakeMin): Cleanup {
   let disposed = false;
   const stake = el('input', 'stake');
   stake.type = 'number';
-  stake.min = String(stakeMin);
+  stake.min = String(minStake);
   stake.max = String(stakeMax);
-  stake.value = '20';
+  stake.value = String(minStake < stakeMin ? minStake : 20);
   const stakeRow = el('label', 'sports-stake', 'Ставка, поинтов');
   stakeRow.append(stake);
   const status = el('p', 'status', 'Кэф фиксируется в момент ставки');
@@ -35,7 +35,7 @@ export function mountSports(root: HTMLElement): Cleanup {
 
   const readStake = (): number | null => {
     const n = Number(stake.value);
-    return Number.isInteger(n) && n >= stakeMin && n <= stakeMax ? n : null;
+    return Number.isInteger(n) && n >= minStake && n <= stakeMax ? n : null;
   };
 
   const paint = (board: SportsBoard): void => {
@@ -46,7 +46,7 @@ export function mountSports(root: HTMLElement): Cleanup {
     }
     const taken = new Set(board.bets.map((bet) => bet.eventId));
     for (const event of board.events) {
-      events.append(eventCard(event, taken.has(event.id), readStake, status, () => void load()));
+      events.append(eventCard(event, taken.has(event.id), readStake, status, () => void load(), minStake));
     }
     if (board.bets.length > 0) {
       mine.append(el('h2', 'sport-title', 'Мои ставки'));
@@ -86,6 +86,7 @@ function eventCard(
   readStake: () => number | null,
   status: HTMLParagraphElement,
   reload: () => void,
+  minStake: number,
 ): HTMLElement {
   const card = el('article', 'sport-event');
   const head = el('div', 'sport-head');
@@ -96,7 +97,7 @@ function eventCard(
     button.type = 'button';
     button.disabled = taken;
     button.addEventListener('click', () => {
-      void place(event, outcome, readStake, status, picks, reload);
+      void place(event, outcome, readStake, status, picks, reload, minStake);
     });
     picks.append(button);
   }
@@ -111,10 +112,11 @@ async function place(
   status: HTMLParagraphElement,
   picks: HTMLElement,
   reload: () => void,
+  minStake: number,
 ): Promise<void> {
   const amount = readStake();
   if (amount === null) {
-    status.textContent = stakeError;
+    status.textContent = `Ставка — от ${minStake} до ${stakeMax} поинтов`;
     return;
   }
   for (const button of picks.querySelectorAll('button')) {
