@@ -19,6 +19,7 @@ import (
 	"pushups-bot/internal/config"
 	"pushups-bot/internal/economy"
 	"pushups-bot/internal/shared"
+	"pushups-bot/internal/sports"
 	"pushups-bot/internal/store"
 )
 
@@ -108,6 +109,8 @@ func activityMux() *http.ServeMux {
 	mux.HandleFunc("POST /api/rocket", auth(handleRocketStart))
 	mux.HandleFunc("POST /api/rocket/cashout", auth(handleRocketCashout))
 	mux.HandleFunc("GET /api/rocket/{id}", auth(handleRocketWait))
+	mux.HandleFunc("GET /api/sports", auth(handleSports))
+	mux.HandleFunc("POST /api/sports/bet", auth(handleSportBet))
 	if st, err := os.Stat(cfg.ActivityDir); err == nil && st.IsDir() {
 		mux.Handle("/", http.FileServer(http.Dir(cfg.ActivityDir)))
 	} else if cfg.ActivityPort != "" {
@@ -434,4 +437,51 @@ func respondBet(w http.ResponseWriter, raw json.RawMessage, err error, p player)
 		return
 	}
 	writeJSON(w, http.StatusOK, raw)
+}
+
+func handleSports(w http.ResponseWriter, _ *http.Request, p player) {
+	events, err := sports.List()
+	if err != nil {
+		log.Printf("Казино: линия ставок: %v", err)
+		writeError(w, http.StatusBadGateway, sports.ErrLine.Error())
+		return
+	}
+	bets, err := sports.Mine(p.GuildID, p.UserID)
+	if err != nil {
+		log.Printf("Казино: ставки на спорт %d: %v", p.UserID, err)
+		writeError(w, http.StatusInternalServerError, "Ошибка базы, попробуй ещё раз")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"events": events, "bets": bets})
+}
+
+func handleSportBet(w http.ResponseWriter, r *http.Request, p player) {
+	var req struct {
+		ID, EventID, ConditionID, Outcome string
+		Stake                             int
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	if badBetID(w, req.ID) || tooFast(w, p) {
+		return
+	}
+	bet, bal, err := sports.Place(p.GuildID, p.UserID, req.ID, req.EventID, req.ConditionID, req.Outcome, req.Stake)
+	if err == nil {
+		writeJSON(w, http.StatusOK, map[string]any{"balance": bal, "bet": bet})
+		return
+	}
+	switch {
+	case errors.Is(err, economy.ErrNotEnough):
+		writeNotEnough(w, err)
+	case errors.Is(err, sports.ErrOnce), errors.Is(err, sports.ErrOwner):
+		writeError(w, http.StatusConflict, err.Error())
+	case errors.Is(err, sports.ErrStake), errors.Is(err, sports.ErrGone):
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+	case errors.Is(err, sports.ErrLine):
+		writeError(w, http.StatusBadGateway, err.Error())
+	default:
+		log.Printf("Казино: ставка на спорт %d: %v", p.UserID, err)
+		writeError(w, http.StatusInternalServerError, "Что-то пошло не так, попробуй ещё раз")
+	}
 }

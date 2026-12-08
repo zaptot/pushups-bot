@@ -276,6 +276,10 @@ button:disabled {
   animation-delay: 0.25s;
 }
 
+.card:nth-child(7) {
+  animation-delay: 0.3s;
+}
+
 .card.roulette {
   --tint: 220 38 38;
 }
@@ -294,6 +298,23 @@ button:disabled {
 
 .card.slots {
   --tint: 220 38 38;
+}
+
+.card.sports {
+  --tint: 20 184 166;
+  flex-basis: 100%;
+  flex-direction: row;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px 18px;
+}
+
+.card.sports .card-icon {
+  font-size: 32px;
+}
+
+.card.sports .card-text {
+  align-items: flex-start;
 }
 
 .card.shop {
@@ -1288,8 +1309,87 @@ button:disabled {
 
 .rules-body li::marker {
   color: var(--muted);
+}
+
 /* атрибут hidden сильнее display у баннера и строки джекпота */
 .jackpot[hidden],
 .jackpot-line[hidden] {
   display: none;
+}
+
+.sports-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 640px);
+}
+
+.sports-stake {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sport-event,
+.sport-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.sport-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.sport-title {
+  font-weight: 700;
+}
+
+.sport-when,
+.sport-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.sport-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sport-pick {
+  flex: 1 1 140px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgb(20 184 166 / 16%);
+  color: inherit;
+  font: inherit;
+}
+
+.sport-pick:disabled {
+  opacity: 0.45;
+}
+
+.sport-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sport-won {
+  color: var(--gold-hi);
+}
+
+.sport-lost {
+  color: var(--red);
 }

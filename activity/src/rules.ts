@@ -9,6 +9,7 @@ interface Section {
 interface Rules {
   title: string;
   sections: Section[];
+  jackpot?: boolean;
 }
 
 // Цифры здесь должны совпадать с сервером (internal/casino): выплаты, лимиты, джекпот.
@@ -160,6 +161,35 @@ const rules: Record<string, Rules> = {
       },
     ],
   },
+  sports: {
+    title: 'Ставки',
+    jackpot: false,
+    sections: [
+      {
+        title: 'Как ставить',
+        items: [
+          `Ставка — от ${stakeMin} до ${stakeMax} поинтов, один раз на матч.`,
+          'Ставка списывается сразу. Кэф фиксируется в этот момент и больше не меняется.',
+          'В джекпот эти ставки не идут.',
+        ],
+      },
+      {
+        title: 'События и кэфы',
+        items: [
+          'Линия — ближайшие матчи, которые ещё не начались: футбол, баскетбол, американский футбол и киберспорт.',
+          'Берётся победитель матча (в футболе ещё и ничья). Кэф — 0,95 / цена исхода на Polymarket, меньше x1.01 не показываем.',
+          'Деньги на Polymarket не отправляются: это только источник событий и цен, играют поинты от отжиманий.',
+        ],
+      },
+      {
+        title: 'Расчёт',
+        items: [
+          'Ставка ждёт, пока Polymarket закроет рынок. Победитель получает ставку × кэф.',
+          'Проигрыш остаётся у казино. Если рынок отменили или исход разделили поровну — ставку возвращают.',
+        ],
+      },
+    ],
+  },
 };
 
 /** Кнопка «Правила» для шапки: открывает правила текущей игры. */
@@ -182,7 +212,8 @@ export const hasRules = (gameId: string): boolean => gameId in rules;
 function showRules(r: Rules): void {
   const body = el('div', 'rules-body');
   body.append(el('h2', 'rules-title', `Правила: ${r.title}`));
-  for (const section of [...r.sections, common]) {
+  const sections = r.jackpot === false ? r.sections : [...r.sections, common];
+  for (const section of sections) {
     const list = el('ul');
     for (const item of section.items) {
       list.append(el('li', '', item));

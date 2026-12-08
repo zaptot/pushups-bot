@@ -9,6 +9,7 @@ import { mountRoulette } from './roulette';
 import { mountSlots } from './slots';
 import { showTooPoor } from './poor';
 import { mountShop } from './shop';
+import { mountSports } from './sports';
 import { casinoFeed } from './feed';
 import { jackpotBanner, startJackpotPolling } from './jackpot';
 import { refreshBalance, showBalanceIn } from './wallet';
@@ -28,6 +29,7 @@ const games: Game[] = [
   { id: 'blackjack', title: 'Блэкджек', blurb: 'Набери 21 и обыграй дилера', icon: '🃏', mount: mountBlackjack },
   { id: 'rocket', title: 'Рокетка', blurb: 'Забери до взрыва — до x100', icon: '🚀', mount: mountRocket },
   { id: 'slots', title: 'Слоты', blurb: 'Вишни, BAR и семёрки', icon: '🎰', mount: mountSlots },
+  { id: 'sports', title: 'Ставки', blurb: 'Победитель матча, кэф фиксируется', icon: '🏟️', mount: mountSports },
   { id: 'shop', title: 'Магазин', blurb: 'Потрать поинты на призы', icon: '🛒', mount: mountShop },
 ];
 

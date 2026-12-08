@@ -14,6 +14,7 @@ import (
 	"pushups-bot/internal/bot"
 	"pushups-bot/internal/casino"
 	"pushups-bot/internal/config"
+	"pushups-bot/internal/sports"
 	"pushups-bot/internal/store"
 )
 
@@ -47,6 +48,7 @@ func main() {
 		log.Fatalf("Не удалось подготовить базу: %v", err)
 	}
 
+	go sports.SettleLoop()
 	log.Print("База готова, подключаюсь к Discord")
 	session, err := bot.Start()
 	if err != nil {

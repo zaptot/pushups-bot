@@ -225,6 +225,25 @@ CREATE TABLE IF NOT EXISTS shop_orders (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS sport_bets (
+    id            TEXT        PRIMARY KEY,
+    guild_id      BIGINT      NOT NULL,
+    user_id       BIGINT      NOT NULL,
+    event_id      TEXT        NOT NULL,
+    condition_id  TEXT        NOT NULL,
+    event_title   TEXT        NOT NULL,
+    outcome       TEXT        NOT NULL,
+    outcome_index INTEGER     NOT NULL,
+    stake         INTEGER     NOT NULL,
+    odds_cents    INTEGER     NOT NULL,
+    payout        INTEGER     NOT NULL DEFAULT 0,
+    status        TEXT        NOT NULL DEFAULT 'open',
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    settled_at    TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS sport_bets_user_event ON sport_bets (guild_id, user_id, event_id);
+CREATE INDEX IF NOT EXISTS sport_bets_open ON sport_bets (condition_id) WHERE status = 'open';
+
 -- старое казино (ночь на 10 ноября 2026) записывало выигрыш как сделанные отжимания: оставляем только ставку
 UPDATE entries
 SET amount = substring(reason FROM '🎰 лудомания: ([0-9]+) ×')::int,
