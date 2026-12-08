@@ -74,6 +74,34 @@ export interface RouletteResult extends Settled {
   number: number;
 }
 
+export interface SportOutcome {
+  label: string;
+  odds: number;
+  conditionId: string;
+}
+
+export interface SportEvent {
+  id: string;
+  title: string;
+  start: string;
+  outcomes: SportOutcome[];
+}
+
+export interface SportBet {
+  eventId: string;
+  title: string;
+  outcome: string;
+  stake: number;
+  odds: number;
+  payout: number;
+  status: 'open' | 'won' | 'lost' | 'void';
+}
+
+export interface SportsBoard {
+  events: SportEvent[];
+  bets: SportBet[];
+}
+
 export interface SlotsResult extends Settled {
   reels: [string, string, string][];
   line?: string;

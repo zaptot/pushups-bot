@@ -9,6 +9,7 @@ import { mountRoulette } from './roulette';
 import { mountSlots } from './slots';
 import { showTooPoor } from './poor';
 import { mountShop } from './shop';
+import { mountSports } from './sports';
 import { casinoFeed } from './feed';
 import { jackpotBanner, startJackpotPolling } from './jackpot';
 import { refreshBalance, showBalanceIn } from './wallet';
@@ -28,6 +29,7 @@ const games: Game[] = [
   { id: 'blackjack', title: 'Блэкджек', blurb: 'Набери 21 и обыграй дилера', icon: '🃏', mount: mountBlackjack },
   { id: 'rocket', title: 'Рокетка', blurb: 'Забери до взрыва — до x100', icon: '🚀', mount: mountRocket },
   { id: 'slots', title: 'Слоты', blurb: 'Вишни, BAR и семёрки', icon: '🎰', mount: mountSlots },
+  { id: 'sports', title: 'Ставки', blurb: 'Победитель матча, кэф фиксируется', icon: '🏟️', mount: mountSports },
   { id: 'shop', title: 'Магазин', blurb: 'Потрать поинты на призы', icon: '🛒', mount: mountShop },
 ];
 
@@ -90,6 +92,9 @@ function render(root: HTMLElement, user: Session['user'], slotsMin = stakeMin): 
     header.classList.remove('in-game');
     const menu = el('div', 'menu');
     for (const game of games) {
+      if (game.id === 'sports' && slotsMin >= stakeMin) {
+        continue;
+      }
       const card = el('button', `card ${game.id}`);
       const text = el('span', 'card-text');
       text.append(el('span', 'card-title', game.title), el('span', 'card-blurb', game.blurb));
@@ -100,7 +105,7 @@ function render(root: HTMLElement, user: Session['user'], slotsMin = stakeMin): 
         current = game.id;
         header.classList.add('in-game');
         body.replaceChildren();
-        cleanup = game.id === 'slots' ? mountSlots(body, slotsMin) : game.mount(body);
+        cleanup = game.id === 'slots' ? mountSlots(body, slotsMin) : game.id === 'sports' ? mountSports(body, slotsMin) : game.mount(body);
       });
       menu.append(card);
     }
