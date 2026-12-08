@@ -467,6 +467,7 @@ func handleSportBet(w http.ResponseWriter, r *http.Request, p player) {
 	var req struct {
 		ID, EventID, ConditionID, Outcome string
 		Stake                             int
+		Odds                              float64
 	}
 	if !readJSON(w, r, &req) {
 		return
@@ -474,7 +475,7 @@ func handleSportBet(w http.ResponseWriter, r *http.Request, p player) {
 	if badBetID(w, req.ID) || tooFast(w, p) {
 		return
 	}
-	bet, bal, err := sports.Place(p.GuildID, p.UserID, req.ID, req.EventID, req.ConditionID, req.Outcome, req.Stake, slotStakeMin(p))
+	bet, bal, err := sports.Place(p.GuildID, p.UserID, req.ID, req.EventID, req.ConditionID, req.Outcome, req.Stake, slotStakeMin(p), req.Odds)
 	if err == nil {
 		writeJSON(w, http.StatusOK, map[string]any{"balance": bal, "bet": bet})
 		return
@@ -482,7 +483,7 @@ func handleSportBet(w http.ResponseWriter, r *http.Request, p player) {
 	switch {
 	case errors.Is(err, economy.ErrNotEnough):
 		writeNotEnough(w, err)
-	case errors.Is(err, sports.ErrOnce), errors.Is(err, sports.ErrOwner):
+	case errors.Is(err, sports.ErrOnce), errors.Is(err, sports.ErrOwner), errors.Is(err, sports.ErrMoved):
 		writeError(w, http.StatusConflict, err.Error())
 	case errors.Is(err, sports.ErrStake), errors.Is(err, sports.ErrGone):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())

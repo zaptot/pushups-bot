@@ -40,13 +40,14 @@ var (
 	ErrOnce  = errors.New("Ты уже поставил на этот матч")
 	ErrOwner = errors.New("Эта ставка уже занята")
 	ErrLine  = errors.New("Линия ставок сейчас недоступна")
+	ErrMoved = errors.New("Кэф изменился, открой матч ещё раз")
 
 	errConflict = errors.New("conflict")
 	errSettled  = errors.New("settled")
 	errBadID    = errors.New("Неверный id ставки")
 
 	httpClient = shared.NewHTTPClient()
-	wanted     = map[string]bool{"epl": true, "ucl": true, "cs2": true, "nba": true, "nfl": true, "lol": true}
+	wanted     = map[string]bool{"epl": true, "ucl": true, "cs2": true, "nba": true, "lol": true}
 )
 
 type Outcome struct {
@@ -55,13 +56,17 @@ type Outcome struct {
 	ConditionID string  `json:"conditionId"`
 	index       int
 	cents       int
+	token       string
 }
 
 type Event struct {
 	ID       string    `json:"id"`
 	Title    string    `json:"title"`
+	Sport    string    `json:"sport"`
 	Start    time.Time `json:"start"`
 	Outcomes []Outcome `json:"outcomes"`
+	slug     string
+	game     string
 }
 
 type Bet struct {
@@ -79,7 +84,10 @@ type rawEvent struct {
 	Title     string      `json:"title"`
 	StartTime string      `json:"startTime"`
 	Closed    bool        `json:"closed"`
-	Markets   []rawMarket `json:"markets"`
+	Markets   []rawMarket     `json:"markets"`
+	Slug      string          `json:"slug"`
+	GameID    json.RawMessage `json:"gameId"`
+	sport     string
 }
 
 type rawMarket struct {
@@ -90,6 +98,7 @@ type rawMarket struct {
 	OutcomePrices    string `json:"outcomePrices"`
 	GameStartTime    string `json:"gameStartTime"`
 	Closed           bool   `json:"closed"`
+	ClobTokenIDs     string `json:"clobTokenIds"`
 }
 
 type resolution struct {
@@ -104,12 +113,19 @@ var (
 	boardAt     time.Time
 	boardEvents []Event
 
-	seriesMu sync.Mutex
-	seriesAt time.Time
-	seriesID []int
+	seriesMu   sync.Mutex
+	seriesAt   time.Time
+	seriesList []league
 )
 
+type league struct {
+	id    int
+	sport string
+}
+
 func SettleLoop() {
+	go marketLoop()
+	go sportsLoop()
 	ticker := time.NewTicker(time.Minute)
 	defer ticker.Stop()
 	for {
@@ -127,20 +143,21 @@ func List() ([]Event, error) {
 	fresh := cached != nil && time.Since(boardAt) < cacheFor
 	boardMu.Unlock()
 	if fresh {
-		return cached, nil
+		return applyLive(cached), nil
 	}
 	events, err := load(time.Now())
 	if err != nil {
 		if cached != nil {
-			return cached, nil
+			return applyLive(cached), nil
 		}
 		return nil, err
 	}
+	publishTokens(events)
 	boardMu.Lock()
 	boardEvents = events
 	boardAt = time.Now()
 	boardMu.Unlock()
-	return events, nil
+	return applyLive(events), nil
 }
 
 func Mine(guildID, userID int64) ([]Bet, error) {
@@ -185,7 +202,7 @@ func stakeAllowed(stake, min int) error {
 	return nil
 }
 
-func Place(guildID, userID int64, id, eventID, conditionID, outcome string, stake, minStake int) (Bet, int, error) {
+func Place(guildID, userID int64, id, eventID, conditionID, outcome string, stake, minStake int, seenOdds float64) (Bet, int, error) {
 	if id == "" || len(id) > 64 {
 		return Bet{}, 0, errBadID
 	}
@@ -199,6 +216,9 @@ func Place(guildID, userID int64, id, eventID, conditionID, outcome string, stak
 	ev, offer, ok := find(events, eventID, conditionID, outcome)
 	if !ok || !ev.Start.After(time.Now()) {
 		return Bet{}, 0, ErrGone
+	}
+	if !sameOdds(seenOdds, offer.cents) {
+		return Bet{}, 0, ErrMoved
 	}
 	bet := Bet{EventID: ev.ID, Title: ev.Title, Outcome: offer.Label, Stake: stake, Odds: offer.Odds, Status: "open"}
 	bal, err := economy.ApplyInsert(guildID, userID, economy.Insert{
@@ -261,19 +281,19 @@ func find(events []Event, eventID, conditionID, label string) (Event, Outcome, b
 }
 
 func load(now time.Time) ([]Event, error) {
-	ids, err := series()
+	leagues, err := series()
 	if err != nil {
 		return nil, err
 	}
 	var events []rawEvent
 	var failed error
 	ok := 0
-	for _, id := range ids {
+	for _, item := range leagues {
 		var page struct {
 			Events []rawEvent `json:"events"`
 		}
 		q := url.Values{}
-		q.Set("series_id", strconv.Itoa(id))
+		q.Set("series_id", strconv.Itoa(item.id))
 		q.Set("closed", "false")
 		q.Set("start_time_min", now.UTC().Format(time.RFC3339))
 		q.Set("order", "startTime")
@@ -284,6 +304,9 @@ func load(now time.Time) ([]Event, error) {
 			continue
 		}
 		ok++
+		for i := range page.Events {
+			page.Events[i].sport = item.sport
+		}
 		events = append(events, page.Events...)
 	}
 	if ok == 0 {
@@ -292,23 +315,23 @@ func load(now time.Time) ([]Event, error) {
 	return collect(now, events), nil
 }
 
-func series() ([]int, error) {
+func series() ([]league, error) {
 	seriesMu.Lock()
 	defer seriesMu.Unlock()
-	if len(seriesID) > 0 && time.Since(seriesAt) < 6*time.Hour {
-		return seriesID, nil
+	if len(seriesList) > 0 && time.Since(seriesAt) < 6*time.Hour {
+		return seriesList, nil
 	}
 	var rows []struct {
 		Sport  string `json:"sport"`
 		Series string `json:"series"`
 	}
 	if err := getJSON(gammaURL+"/sports", &rows); err != nil {
-		if len(seriesID) > 0 {
-			return seriesID, nil
+		if len(seriesList) > 0 {
+			return seriesList, nil
 		}
 		return nil, err
 	}
-	var ids []int
+	var list []league
 	seen := map[int]bool{}
 	for _, row := range rows {
 		n, err := strconv.Atoi(row.Series)
@@ -316,17 +339,17 @@ func series() ([]int, error) {
 			continue
 		}
 		seen[n] = true
-		ids = append(ids, n)
+		list = append(list, league{id: n, sport: row.Sport})
 	}
-	if len(ids) == 0 {
-		if len(seriesID) > 0 {
-			return seriesID, nil
+	if len(list) == 0 {
+		if len(seriesList) > 0 {
+			return seriesList, nil
 		}
 		return nil, ErrLine
 	}
-	seriesID = ids
+	seriesList = list
 	seriesAt = time.Now()
-	return ids, nil
+	return list, nil
 }
 
 func collect(now time.Time, events []rawEvent) []Event {
@@ -355,7 +378,7 @@ func collect(now time.Time, events []rawEvent) []Event {
 			continue
 		}
 		seen[ev.ID] = true
-		out = append(out, Event{ID: ev.ID, Title: ev.Title, Start: start, Outcomes: offers})
+		out = append(out, Event{ID: ev.ID, Title: ev.Title, Sport: ev.sport, Start: start, Outcomes: offers, slug: ev.Slug, game: rawID(ev.GameID)})
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Start.Equal(out[j].Start) {
@@ -385,7 +408,7 @@ func (m rawMarket) offers() []Outcome {
 		}
 		return []Outcome{{
 			Label: yesLabel(m.Question), Odds: float64(cents) / 100,
-			ConditionID: m.ConditionID, index: 0, cents: cents,
+			ConditionID: m.ConditionID, index: 0, cents: cents, token: tokenAt(m.ClobTokenIDs, 0),
 		}}
 	}
 	var out []Outcome
@@ -396,7 +419,7 @@ func (m rawMarket) offers() []Outcome {
 		}
 		out = append(out, Outcome{
 			Label: name, Odds: float64(cents) / 100,
-			ConditionID: m.ConditionID, index: i, cents: cents,
+			ConditionID: m.ConditionID, index: i, cents: cents, token: tokenAt(m.ClobTokenIDs, i),
 		})
 	}
 	return out

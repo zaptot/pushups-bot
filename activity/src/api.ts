@@ -83,6 +83,7 @@ export interface SportOutcome {
 export interface SportEvent {
   id: string;
   title: string;
+  sport: string;
   start: string;
   outcomes: SportOutcome[];
 }
