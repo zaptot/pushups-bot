@@ -7,6 +7,24 @@ import (
 	"time"
 )
 
+func TestLiveQuote(t *testing.T) {
+	takePrices([]byte(`{"event_type":"price_change","price_changes":[{"asset_id":"tok-live","best_bid":"0.40","best_ask":"0.42"}]}`))
+	p, ok := priceOf("tok-live")
+	if !ok || math.Abs(p-0.41) > 1e-9 {
+		t.Fatalf("цена %v %v", p, ok)
+	}
+	takeSport([]byte(`{"slug":"a-b","live":true,"score":"1-0","gameId":5}`))
+	if !dead("a-b") || !dead("5") {
+		t.Fatal("матч должен закрыться")
+	}
+	if dead("") || scored("0-0") || !scored("1-0") {
+		t.Fatal("счёт")
+	}
+	if !sameOdds(float64(190)/100, 190) || sameOdds(1.5, 190) || sameOdds(0, 190) {
+		t.Fatal("сравнение кэфа")
+	}
+}
+
 func TestStakeAllowed(t *testing.T) {
 	if err := stakeAllowed(1, 1); err != nil {
 		t.Fatal(err)
@@ -46,7 +64,7 @@ func TestCollect(t *testing.T) {
 	now := time.Date(2026, 12, 8, 15, 0, 0, 0, time.UTC)
 	events := collect(now, []rawEvent{
 		{
-			ID: "1", Title: "Ipswich Town FC vs. Newcastle United FC", StartTime: "2026-12-12T15:00:00Z",
+			ID: "1", Title: "Ipswich Town FC vs. Newcastle United FC", StartTime: "2026-12-12T15:00:00Z", sport: "epl",
 			Markets: []rawMarket{
 				{ConditionID: "0xhome", SportsMarketType: "moneyline", Question: "Will Ipswich Town FC win on 2026-12-12?", Outcomes: `["Yes","No"]`, OutcomePrices: `["0.265","0.735"]`},
 				{ConditionID: "0xdraw", SportsMarketType: "moneyline", Question: "Will Ipswich Town FC vs. Newcastle United FC end in a draw?", Outcomes: `["Yes","No"]`, OutcomePrices: `["0.265","0.735"]`},
@@ -80,7 +98,7 @@ func TestCollect(t *testing.T) {
 		t.Fatal("карта не должна быть в линии")
 	}
 	foot := events[1]
-	if foot.Title == "" || len(foot.Outcomes) != 3 {
+	if foot.Sport != "epl" || foot.Title == "" || len(foot.Outcomes) != 3 {
 		t.Fatalf("футбол %+v", foot)
 	}
 	if foot.Outcomes[0].Label != "Ipswich Town FC" || foot.Outcomes[0].cents != 358 {

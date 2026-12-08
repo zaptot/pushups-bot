@@ -1,4 +1,9 @@
 let open: HTMLDivElement | null = null;
+let closeOpen: (() => void) | null = null;
+
+export function hideOverlay(): void {
+  closeOpen?.();
+}
 
 /**
  * Оверлей поверх игры: затемнение и карточка с содержимым. Закрывается кликом в любом месте,
@@ -37,7 +42,9 @@ export function showOverlay(
     document.removeEventListener('keydown', onKey);
     overlay.remove();
     open = null;
+    closeOpen = null;
   };
+  closeOpen = hide;
   overlay.addEventListener('click', hide);
   document.addEventListener('keydown', onKey);
 

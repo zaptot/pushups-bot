@@ -1324,6 +1324,75 @@ button:disabled {
   width: min(100%, 640px);
 }
 
+.sport-search {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.sport-filters,
+.sport-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sports-line,
+.sports-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sports-line.hidden,
+.sports-mine.hidden {
+  display: none;
+}
+
+.sport-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.sport-chip.on {
+  background: rgb(20 184 166 / 28%);
+  border-color: rgb(20 184 166 / 70%);
+}
+
+.sport-open {
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sport-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 440px);
+  cursor: default;
+}
+
+.sport-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.sport-actions .sport-pick,
+.sport-actions .primary {
+  flex: 1;
+}
+
 .sports-stake {
   display: flex;
   align-items: center;
