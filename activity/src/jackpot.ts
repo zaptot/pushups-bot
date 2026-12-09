@@ -149,6 +149,9 @@ function lastText(): string {
 /** Баннер джекпота для меню: сумма, «нагрев» и последний победитель. */
 export function jackpotBanner(): HTMLElement {
   const banner = make('section', 'jackpot');
+  const photo = make('img', 'jackpot-photo');
+  photo.src = 'jackpot.jpg';
+  photo.alt = '';
   const head = make('div', 'jackpot-head');
   const amount = make('span', 'jackpot-amount', '…');
   head.append(make('span', 'jackpot-label', '💎 Джекпот'), amount);
@@ -157,7 +160,7 @@ export function jackpotBanner(): HTMLElement {
   bar.append(cover);
   const heatLabel = make('span', 'jackpot-heat');
   const last = make('p', 'jackpot-last');
-  banner.append(head, bar, heatLabel, last);
+  banner.append(photo, head, bar, heatLabel, last);
   const setAmount = counter(amount);
 
   banner.hidden = true;
@@ -224,10 +227,12 @@ function confetti(): HTMLElement {
   return box;
 }
 
-/** Праздник срыва джекпота. Картинка для него будет позже — пока только текст. */
 export function showJackpotWin(amount: number): void {
+  const photo = make('img', 'jackpot-win-img');
+  photo.src = 'jackpot.jpg';
+  photo.alt = 'Джекпот';
   const title = make('h2', 'jackpot-win-title', '💎 ДЖЕКПОТ!');
   const sum = make('p', 'jackpot-win-sum', `+${points(amount)}`);
   const close = make('button', 'primary overlay-close', 'Забрать! 🤑');
-  showOverlay('jackpot-win', `Джекпот: ${points(amount)}`, [title, sum, close], close, confetti());
+  showOverlay('jackpot-win', `Джекпот: ${points(amount)}`, [photo, title, sum, close], close, confetti());
 }
