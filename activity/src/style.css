@@ -963,7 +963,8 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px 18px;
+  overflow: hidden;
+  padding: 0 18px 16px;
   border-radius: 18px;
   border: 1px solid rgb(251 191 36 / 50%);
   background:
@@ -977,6 +978,13 @@ button:disabled {
   animation:
     rise 0.4s ease-out backwards,
     jackpot-glow 1.4s ease-in-out infinite alternate;
+}
+
+.jackpot-photo {
+  display: block;
+  width: calc(100% + 36px);
+  height: auto;
+  margin: 0 -18px;
 }
 
 .jackpot-head {
@@ -1097,6 +1105,14 @@ button:disabled {
     0 20px 60px rgb(0 0 0 / 60%),
     0 0 60px rgb(251 191 36 / 30%);
   text-align: center;
+}
+
+.jackpot-win-img {
+  display: block;
+  width: 100%;
+  max-height: 52dvh;
+  object-fit: contain;
+  border-radius: 14px;
 }
 
 .jackpot-win-title {
